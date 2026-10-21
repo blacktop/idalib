@@ -282,6 +282,10 @@ impl<'a> Function<'a> {
     }
 }
 
+impl Drop for Function<'_> {
+    fn drop(&mut self) {}
+}
+
 impl<'a> FunctionCFG<'a> {
     pub fn block_by_id(&self, id: BasicBlockId) -> Option<BasicBlock<'_>> {
         let blk = unsafe {
