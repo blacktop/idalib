@@ -224,7 +224,8 @@ include_cpp! {
     */
 
     generate!("carg_t")
-    generate!("carglist_t")
+    // carglist_t is opaque (see build.rs); generating it pulls in carglist_t::print,
+    // which is not exported by IDA 9.4 on Windows and causes LNK2019.
 
     extern_cpp_type!("cblock_t", crate::hexrays::cblock_t)
     extern_cpp_type!("cfunc_t", crate::hexrays::cfunc_t)
