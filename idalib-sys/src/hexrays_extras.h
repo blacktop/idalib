@@ -30,6 +30,30 @@ struct cblock_iter {
 
 inline cfunc_t *idalib_hexrays_cfuncptr_inner(const cfuncptr_t *f) { return *f; }
 
+// Report whether the Hex-Rays decompiler is usable *right now*.
+//
+// The SDK's `init_hexrays_plugin()` is inline and implemented in terms of
+// `callui(ui_broadcast, HEXRAYS_API_MAGIC, ...)`. In a headless runtime
+// (idalib) there is no UI to broadcast to, so the call never reaches the
+// Hex-Rays plugin and the SDK reports "no decompiler" even when the
+// decompiler *is* installed and loaded.
+//
+// IDAPython avoids this by checking the dispatcher first
+// (`py_init_hexrays_plugin`): the decompiler is present exactly when the
+// Hex-Rays dispatcher has been installed, i.e. `get_hexdsp() != nullptr`.
+// Mirror that logic here so the availability check is a live query instead
+// of a one-shot result captured at database-open time.
+inline bool idalib_hexrays_decompiler_available() {
+  // Fast path: the dispatcher is already installed.
+  if (get_hexdsp() != nullptr) {
+    return true;
+  }
+  // Slow path: ask the plugin to initialise. This is expected to fail in a
+  // headless runtime, but it is the only way to pick up a decompiler that
+  // was loaded after the database was opened.
+  return init_hexrays_plugin(0);
+}
+
 inline std::unique_ptr<cfuncptr_t>
 idalib_hexrays_decompile_func(func_t *f, hexrays_error_t *err, int flags) {
   hexrays_failure_t failure;

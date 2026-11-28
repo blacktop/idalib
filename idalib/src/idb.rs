@@ -13,7 +13,9 @@ use crate::ffi::entry::{get_entry, get_entry_ordinal, get_entry_qty};
 use crate::ffi::func::{
     get_func, get_func_qty, getn_func, idalib_get_func_cmt, idalib_set_func_cmt,
 };
-use crate::ffi::hexrays::{decompile_func, init_hexrays_plugin, term_hexrays_plugin};
+use crate::ffi::hexrays::{
+    decompile_func, idalib_hexrays_decompiler_available, term_hexrays_plugin,
+};
 use crate::ffi::ida::{
     auto_wait, close_database_with, make_signatures, open_database_quiet, set_screen_ea,
 };
@@ -45,7 +47,6 @@ const ASSEMBLE_LINE_BUF_CAP: usize = 1024; // IDA SDK MAXSTR (pro.h)
 pub struct IDB {
     path: PathBuf,
     save: bool,
-    decompiler: bool,
     _guard: IDARuntimeHandle,
     _marker: PhantomData<*const ()>,
 }
@@ -210,12 +211,9 @@ impl IDB {
 
         open_database_quiet(path, auto_analyse, args)?;
 
-        let decompiler = unsafe { init_hexrays_plugin(0.into()) };
-
         Ok(Self {
             path: path.to_owned(),
             save,
-            decompiler,
             _guard,
             _marker: PhantomData,
         })
@@ -272,8 +270,20 @@ impl IDB {
         make_signatures(only_pat)
     }
 
+    /// Whether the Hex-Rays decompiler can be used right now.
+    ///
+    /// This is a live query, not a cached flag. The SDK's
+    /// `init_hexrays_plugin()` broadcasts over the UI, which never reaches the
+    /// Hex-Rays plugin in a headless runtime, so its result cannot be used to
+    /// decide availability. Instead we mirror IDAPython's
+    /// `py_init_hexrays_plugin`: the decompiler is present exactly when the
+    /// Hex-Rays dispatcher has been installed.
     pub fn decompiler_available(&self) -> bool {
-        self.decompiler
+        // SAFETY: `idalib_hexrays_decompiler_available` only reads the
+        // Hex-Rays dispatcher pointer and, if that is null, asks the plugin to
+        // initialise. It takes no pointers, retains no Rust state, and
+        // reports failure as a bool.
+        unsafe { idalib_hexrays_decompiler_available() }
     }
 
     pub fn meta(&self) -> Metadata<'_> {
@@ -355,7 +365,7 @@ impl IDB {
         f: &Function<'a>,
         all_blocks: bool,
     ) -> Result<CFunction<'a>, IDAError> {
-        if !self.decompiler {
+        if !self.decompiler_available() {
             return Err(IDAError::ffi_with("no decompiler available"));
         }
 
@@ -885,7 +895,9 @@ impl IDB {
 
 impl Drop for IDB {
     fn drop(&mut self) {
-        if self.decompiler {
+        // Use the live check: the decompiler may have become usable after the
+        // database was opened.
+        if self.decompiler_available() {
             unsafe {
                 term_hexrays_plugin();
             }

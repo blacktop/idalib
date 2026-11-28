@@ -545,7 +545,8 @@ pub mod hexrays {
         idalib_hexrays_cfunc_find_stmts_at, idalib_hexrays_cfunc_get_stmt_bounds,
         idalib_hexrays_cfunc_has_eamap, idalib_hexrays_cfunc_pseudocode,
         idalib_hexrays_cfuncptr_inner, idalib_hexrays_cinsn_ea, idalib_hexrays_cinsn_op,
-        idalib_hexrays_cinsn_print, idalib_hexrays_decompile_func, idalib_hexrays_eamap_result_len,
+        idalib_hexrays_cinsn_print, idalib_hexrays_decompile_func,
+        idalib_hexrays_decompiler_available, idalib_hexrays_eamap_result_len,
         idalib_hexrays_eamap_result_next, idalib_hexrays_eamap_result_reset,
     };
 
@@ -1130,6 +1131,9 @@ mod ffix {
         ) -> *mut cfunc_t;
         unsafe fn idalib_hexrays_cfunc_pseudocode(f: *mut cfunc_t) -> String;
         unsafe fn idalib_hexrays_cfunc_body(f: *mut cfunc_t) -> *mut cblock_t;
+
+        /// Live query for decompiler availability (see `idalib_hexrays_decompiler_available`).
+        unsafe fn idalib_hexrays_decompiler_available() -> bool;
 
         unsafe fn idalib_hexrays_decompile_func(
             f: *mut func_t,
