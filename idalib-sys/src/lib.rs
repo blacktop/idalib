@@ -537,7 +537,7 @@ pub mod hexrays {
     pub use __impl::{cblock_t, cexpr_t, cfunc_t, cinsn_t, citem_t, cswitch_t, cthrow_t, ctry_t};
 
     pub use super::ffi::{
-        carg_t, carglist_t, cfuncptr_t, init_hexrays_plugin, term_hexrays_plugin,
+        carg_t, cfuncptr_t, init_hexrays_plugin, term_hexrays_plugin,
     };
     pub use super::ffix::{
         addr_range, cblock_iter, eamap_result, idalib_hexrays_cblock_iter,
